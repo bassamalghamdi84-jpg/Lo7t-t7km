@@ -19,6 +19,7 @@
             background-color: #f1f5f9;
             overflow-x: hidden;
             -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
         /* Smooth touch scrolling */
         .touch-scroll {
@@ -57,6 +58,79 @@
             border-right: 4px solid #4f46e5;
             font-weight: 700;
         }
+        html[dir="ltr"] .tab-btn.active {
+            border-right: none;
+            border-left: 4px solid #4f46e5;
+        }
+        html[dir="ltr"] aside#sidebar {
+            right: auto;
+            left: 0;
+            border-left: none;
+            border-right: 1px solid #e2e8f0;
+        }
+        html[dir="ltr"] aside#sidebar.translate-x-full {
+            transform: translateX(-100%);
+        }
+        /* Dark Mode Global Theme */
+        body.dark-mode {
+            background-color: #0b1120;
+            color: #f1f5f9;
+        }
+        body.dark-mode header,
+        body.dark-mode aside#sidebar,
+        body.dark-mode .xl\:hidden.bg-white,
+        body.dark-mode #editorPanel .bg-white,
+        body.dark-mode #welcomeModal > div {
+            background-color: #0f172a !important;
+            border-color: #1e293b !important;
+            color: #f1f5f9 !important;
+        }
+        body.dark-mode #editorPanel {
+            background-color: #0b1120 !important;
+        }
+        body.dark-mode aside#sidebar .bg-slate-50,
+        body.dark-mode #editorPanel .bg-slate-50,
+        body.dark-mode .xl\:hidden .bg-slate-100 {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+        }
+        body.dark-mode input[type="text"],
+        body.dark-mode input[type="number"],
+        body.dark-mode select,
+        body.dark-mode textarea {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        body.dark-mode .text-slate-900,
+        body.dark-mode .text-slate-800 {
+            color: #f8fafc !important;
+        }
+        body.dark-mode .text-slate-700,
+        body.dark-mode .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        body.dark-mode .text-slate-500,
+        body.dark-mode .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+        body.dark-mode .border-slate-200,
+        body.dark-mode .border-slate-100,
+        body.dark-mode .border-slate-300 {
+            border-color: #334155 !important;
+        }
+        body.dark-mode .tab-btn:hover {
+            background-color: #1e293b !important;
+        }
+        body.dark-mode .tab-btn.active {
+            background-color: rgba(79, 70, 229, 0.2) !important;
+            color: #818cf8 !important;
+        }
+        body.dark-mode #viewEditorBtn.bg-white,
+        body.dark-mode #viewPreviewBtn.bg-white {
+            background-color: #0f172a !important;
+            color: #818cf8 !important;
+        }
         /* Toast Animation */
         @keyframes slideInUp {
             from { transform: translateY(100%); opacity: 0; }
@@ -79,22 +153,31 @@
                 <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
             </div>
             <div>
-                <h1 class="text-base lg:text-lg font-extrabold text-slate-900 leading-tight">منصة التحكم الشاملة</h1>
-                <p class="text-xs text-slate-500 hidden sm:block">إدارة المواقع والتطبيقات مع معاينة حية فورية</p>
+                <h1 id="headerBrandTitle" class="text-base lg:text-lg font-extrabold text-slate-900 leading-tight">منصة التحكم الشاملة</h1>
+                <p id="headerBrandSub" class="text-xs text-slate-500 hidden sm:block">إدارة المواقع والتطبيقات مع معاينة حية فورية</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2 lg:gap-3">
-            <!-- View Toggle removed from header on mobile and moved to a dedicated sticky bar below header for better touch ergonomics -->
+            <!-- Language Switcher (AR / EN) -->
+            <button id="langToggleBtn" onclick="toggleLanguage()" class="flex items-center gap-1.5 px-3 py-2 text-xs lg:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl border border-indigo-200 transition active:scale-95" title="Switch Language">
+                <i data-lucide="languages" class="w-4 h-4"></i>
+                <span id="langToggleLabel">EN</span>
+            </button>
+
+            <!-- Dark / Light Mode Toggle -->
+            <button id="themeToggleBtn" onclick="toggleTheme()" class="flex items-center justify-center p-2.5 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 transition active:scale-95" title="الوضع الليلي / النهاري">
+                <i id="themeToggleIcon" data-lucide="moon" class="w-4 h-4"></i>
+            </button>
 
             <button onclick="resetAllSettings()" class="flex items-center gap-1.5 px-3 py-2.5 text-xs lg:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition active:scale-95">
                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                <span class="hidden sm:inline">إعادة تعيين</span>
+                <span id="btnResetLabel" class="hidden sm:inline">إعادة تعيين</span>
             </button>
             <button onclick="saveToLocalStorage()" class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 text-xs lg:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 transition active:scale-95">
                 <i data-lucide="save" class="w-4 h-4"></i>
-                <span class="hidden sm:inline">حفظ التغييرات</span>
-                <span class="sm:hidden">حفظ</span>
+                <span id="btnSaveLabel" class="hidden sm:inline">حفظ التغييرات</span>
+                <span id="btnSaveLabelMobile" class="sm:hidden">حفظ</span>
             </button>
         </div>
     </header>
@@ -152,6 +235,11 @@
                 <button onclick="switchTab('media')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="media">
                     <i data-lucide="image" class="w-4 h-4"></i>
                     <span>مكتبة الوسائط (صور/فيديو)</span>
+                </button>
+                <button onclick="switchTab('broadcast')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="broadcast">
+                    <i data-lucide="radio" class="w-4 h-4 text-rose-500"></i>
+                    <span>البث</span>
+                    <span id="sidebarLiveDot" class="hidden mr-auto w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
                 </button>
             </nav>
             <div class="p-4 border-t border-slate-100 bg-slate-50">
@@ -552,47 +640,81 @@
                     </div>
                 </div>
 
-            </section>
-
-            <!-- Live Preview Panel -->
-            <section id="previewPanel" class="hidden xl:flex flex-1 flex-col bg-slate-200/80 border-r border-slate-200 p-2 sm:p-4 overflow-hidden w-full">
-                <!-- Preview Toolbar -->
-                <div class="flex items-center justify-between mb-2.5 sm:mb-3 px-1 sm:px-2 shrink-0">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                        <span class="text-xs sm:text-sm font-bold text-slate-700">معاينة حية للموقع</span>
+                <!-- TAB 8: Live Broadcast & Screen Share -->
+                <div id="tab-broadcast" class="tab-content hidden space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="radio" class="w-5 h-5 text-rose-500"></i>
+                                البث ومشاركة الشاشة
+                            </h2>
+                            <p class="text-sm text-slate-500">راقب البث مباشرة من الشاشة أدناه وتحكم في المشاركة ووضع صورة داخل صورة.</p>
+                        </div>
+                        <span id="broadcastStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">
+                            <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+                            غير متصل
+                        </span>
                     </div>
-                    <div class="flex items-center bg-white p-1 rounded-xl shadow-sm border border-slate-200">
-                        <button onclick="setPreviewDevice('desktop')" id="devDesktop" class="p-2 sm:p-1.5 rounded-lg bg-indigo-50 text-indigo-600 transition" title="سطح المكتب">
-                            <i data-lucide="monitor" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="setPreviewDevice('mobile')" id="devMobile" class="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:bg-slate-50 transition" title="الجوال">
-                            <i data-lucide="smartphone" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
 
-                <!-- Browser Frame -->
-                <div class="flex-1 flex items-start justify-center overflow-y-auto touch-scroll pb-4 w-full">
-                    <div id="previewFrame" class="preview-transition w-full max-w-full bg-white rounded-xl sm:rounded-2xl shadow-2xl border border-slate-300 overflow-hidden relative min-h-[520px] sm:min-h-[580px] flex flex-col">
-                        <!-- Fake Browser Bar -->
-                        <div class="bg-slate-100 border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
-                            <div class="flex gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
-                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <!-- Live Monitor Screen -->
+                    <div class="bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-xl relative">
+                        <!-- Monitor Top Overlay -->
+                        <div class="absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                            <div id="monitorLivePill" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-lg">
+                                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                                <span>مباشر الآن</span>
+                                <span id="broadcastTimer" class="font-mono bg-rose-800/70 px-1.5 py-0.5 rounded text-[11px]">00:00</span>
                             </div>
-                            <div id="previewUrlBar" class="flex-1 bg-white rounded-md px-3 py-0.5 text-[11px] text-slate-400 text-center truncate border border-slate-200">
-                                https://my-website.com
+                            <div id="monitorViewersPill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-sm text-white text-xs font-bold">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span id="broadcastViewerCount">1</span>
                             </div>
                         </div>
 
-                        <!-- Rendered Site Content -->
-                        <div id="liveSiteRoot" class="flex-1 relative overflow-y-auto flex flex-col">
-                            <!-- Dynamically populated by JS -->
+                        <!-- Video Display Element -->
+                        <div class="relative w-full aspect-video bg-slate-950 flex items-center justify-center">
+                            <video id="broadcastMonitorVideo" autoplay playsinline muted class="w-full h-full object-contain hidden"></video>
+                            <!-- Idle Placeholder -->
+                            <div id="broadcastIdlePlaceholder" class="flex flex-col items-center justify-center text-center p-6 space-y-3 text-slate-400">
+                                <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-500">
+                                    <i data-lucide="monitor-play" class="w-8 h-8"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold text-slate-200">شاشة العرض جاهزة</p>
+                                    <p class="text-xs text-slate-400 mt-1">اضغط على "بدء مشاركة الشاشة" لبدء العرض والتأكد من عمله هنا</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- Control Buttons Card -->
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800 mb-2">أدوات التحكم في البث</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- 1. Start/Stop Screen Share -->
+                            <button id="btnScreenShare" onclick="toggleScreenShare()" class="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-200 transition active:scale-[0.98]">
+                                <i data-lucide="screen-share" class="w-4 h-4 shrink-0"></i>
+                                <span id="btnScreenShareText">بدء مشاركة الشاشة</span>
+                            </button>
+
+                            <!-- 2. Start/Stop Broadcast to Audience -->
+                            <button id="btnBroadcastLive" onclick="toggleBroadcastLive()" class="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-200 transition active:scale-[0.98]">
+                                <i data-lucide="radio" class="w-4 h-4 shrink-0"></i>
+                                <span id="btnBroadcastLiveText">بدء البث للجمهور</span>
+                            </button>
+
+                            <!-- 3. Picture-in-Picture -->
+                            <button id="btnPip" onclick="togglePictureInPicture()" class="flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold shadow-md transition active:scale-[0.98]">
+                                <i data-lucide="picture-in-picture-2" class="w-4 h-4 shrink-0"></i>
+                                <span>تصغير الشاشة (صورة داخل صورة)</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 leading-relaxed pt-1">
+                            ملاحظة: ميزة مشاركة الشاشة وصورة داخل صورة تعمل على المتصفحات الحديثة التي تدعم هذه الصلاحيات. عند تفعيل البث للجمهور سيظهر شريط البث المباشر أيضاً داخل المعاينة الحية للموقع.
+                        </p>
+                    </div>
                 </div>
+
             </section>
 
         </main>
@@ -673,6 +795,155 @@
         };
 
         let state = JSON.parse(localStorage.getItem('siteBuilderState')) || JSON.parse(JSON.stringify(defaultState));
+
+        // ==========================================
+        // LANGUAGE (AR/EN) & DARK/LIGHT MODE
+        // ==========================================
+        let appLang = localStorage.getItem('dashboardLang') || 'ar';
+        let appTheme = localStorage.getItem('dashboardTheme') || 'light';
+
+        const i18n = {
+            ar: {
+                langBtn: 'EN',
+                brandTitle: 'منصة التحكم الشاملة',
+                brandSub: 'إدارة المواقع والتطبيقات مع معاينة حية فورية',
+                reset: 'إعادة تعيين',
+                save: 'حفظ التغييرات',
+                saveMobile: 'حفظ',
+                viewEditor: 'لوحة الإعدادات',
+                viewPreview: 'المعاينة الحية',
+                tabs: {
+                    general: 'الإعدادات العامة والهوية',
+                    typography: 'الخطوط والتنسيق (10 خطوط)',
+                    'ads-banners': 'الإعلانات والبنرات والهيدر',
+                    'nav-buttons': 'الأزرار العلوية والسفلية',
+                    sections: 'الأقسام والأزرار الديناميكية',
+                    floating: 'العناصر العائمة والترحيب',
+                    media: 'مكتبة الوسائط (صور/فيديو)',
+                    broadcast: 'البث'
+                },
+                broadcastHeading: 'البث ومشاركة الشاشة',
+                broadcastSub: 'راقب البث مباشرة من الشاشة أدناه وتحكم في المشاركة ووضع صورة داخل صورة.',
+                shareStart: 'بدء مشاركة الشاشة',
+                shareStop: 'إيقاف مشاركة الشاشة',
+                liveStart: 'بدء البث للجمهور',
+                liveStop: 'إيقاف البث للجمهور',
+                pipBtn: 'تصغير الشاشة (صورة داخل صورة)',
+                liveNow: 'مباشر الآن',
+                liveBannerTitle: 'بث مباشر نشط الآن للجمهور',
+                viewersWord: 'مشاهد',
+                rightsReserved: 'جميع الحقوق محفوظة',
+                themeSwitchedDark: 'تم تفعيل الوضع الليلي',
+                themeSwitchedLight: 'تم تفعيل الوضع النهاري',
+                langSwitched: 'تم التبديل إلى اللغة العربية'
+            },
+            en: {
+                langBtn: 'عربي',
+                brandTitle: 'Control Dashboard',
+                brandSub: 'Manage websites & apps with instant live preview',
+                reset: 'Reset',
+                save: 'Save Changes',
+                saveMobile: 'Save',
+                viewEditor: 'Settings Panel',
+                viewPreview: 'Live Preview',
+                tabs: {
+                    general: 'General & Identity',
+                    typography: 'Fonts & Formatting (10)',
+                    'ads-banners': 'Ads, Banners & Header',
+                    'nav-buttons': 'Top & Bottom Buttons',
+                    sections: 'Dynamic Sections & Buttons',
+                    floating: 'Floating & Welcome',
+                    media: 'Media Library (Img/Video)',
+                    broadcast: 'Broadcast'
+                },
+                broadcastHeading: 'Broadcast & Screen Share',
+                broadcastSub: 'Monitor your stream live below and control sharing & Picture-in-Picture.',
+                shareStart: 'Start Screen Share',
+                shareStop: 'Stop Screen Share',
+                liveStart: 'Start Live Broadcast',
+                liveStop: 'Stop Live Broadcast',
+                pipBtn: 'Picture-in-Picture',
+                liveNow: 'LIVE NOW',
+                liveBannerTitle: 'Live broadcast is active for audience',
+                viewersWord: 'viewers',
+                rightsReserved: 'All rights reserved',
+                themeSwitchedDark: 'Dark mode enabled',
+                themeSwitchedLight: 'Light mode enabled',
+                langSwitched: 'Switched to English'
+            }
+        };
+
+        function applyLanguageUI() {
+            const t = i18n[appLang];
+            document.documentElement.dir = appLang === 'ar' ? 'rtl' : 'ltr';
+            document.documentElement.lang = appLang;
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            setText('langToggleLabel', t.langBtn);
+            setText('headerBrandTitle', t.brandTitle);
+            setText('headerBrandSub', t.brandSub);
+            setText('btnResetLabel', t.reset);
+            setText('btnSaveLabel', t.save);
+            setText('btnSaveLabelMobile', t.saveMobile);
+
+            const viewEditorSpan = document.querySelector('#viewEditorBtn span');
+            if (viewEditorSpan) viewEditorSpan.textContent = t.viewEditor;
+            const viewPreviewSpan = document.querySelector('#viewPreviewBtn span');
+            if (viewPreviewSpan) viewPreviewSpan.textContent = t.viewPreview;
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const key = btn.getAttribute('data-tab');
+                const labelSpan = btn.querySelector('span:not(#sidebarLiveDot)');
+                if (labelSpan && t.tabs[key]) labelSpan.textContent = t.tabs[key];
+            });
+
+            const bTitle = document.querySelector('#tab-broadcast h2');
+            if (bTitle) bTitle.innerHTML = `<i data-lucide="radio" class="w-5 h-5 text-rose-500"></i> ${t.broadcastHeading}`;
+            const bSub = document.querySelector('#tab-broadcast h2 + p');
+            if (bSub) bSub.textContent = t.broadcastSub;
+
+            const pipSpan = document.querySelector('#btnPip span');
+            if (pipSpan) pipSpan.textContent = t.pipBtn;
+
+            updateBroadcastUI();
+            renderLivePreview();
+            lucide.createIcons();
+        }
+
+        function toggleLanguage() {
+            appLang = appLang === 'ar' ? 'en' : 'ar';
+            localStorage.setItem('dashboardLang', appLang);
+            applyLanguageUI();
+            showToast(i18n[appLang].langSwitched);
+        }
+
+        function applyThemeUI() {
+            const isDark = appTheme === 'dark';
+            document.body.classList.toggle('dark-mode', isDark);
+            const icon = document.getElementById('themeToggleIcon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            }
+            const btn = document.getElementById('themeToggleBtn');
+            if (btn) {
+                btn.className = isDark
+                    ? 'flex items-center justify-center p-2.5 text-amber-300 bg-slate-800 hover:bg-slate-700 rounded-xl border border-slate-700 transition active:scale-95'
+                    : 'flex items-center justify-center p-2.5 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 transition active:scale-95';
+            }
+            renderLivePreview();
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            appTheme = appTheme === 'light' ? 'dark' : 'light';
+            localStorage.setItem('dashboardTheme', appTheme);
+            applyThemeUI();
+            showToast(appTheme === 'dark' ? i18n[appLang].themeSwitchedDark : i18n[appLang].themeSwitchedLight);
+        }
 
         // Toast Helper
         function showToast(msg, type = 'success') {
@@ -1063,20 +1334,25 @@
         // LIVE PREVIEW RENDERER
         function renderLivePreview() {
             const root = document.getElementById('liveSiteRoot');
+            if (!root) return;
+            const t = i18n[appLang];
+            const isDark = appTheme === 'dark';
             document.getElementById('previewUrlBar').textContent = `https://${state.title.replace(/\s+/g, '-').toLowerCase() || 'my-site'}.com`;
 
             // Background style
-            let bgStyle = `background-color: ${state.bgColor};`;
+            let bgStyle = `background-color: ${isDark ? '#0f172a' : state.bgColor};`;
             if (state.bgType === 'gradient') {
-                bgStyle = `background: linear-gradient(135deg, ${state.bgGradStart}, ${state.bgGradEnd});`;
+                bgStyle = isDark
+                    ? `background: linear-gradient(135deg, #0f172a, #1e293b);`
+                    : `background: linear-gradient(135deg, ${state.bgGradStart}, ${state.bgGradEnd});`;
             } else if (state.bgType === 'image' && state.bgImage) {
-                bgStyle = `background: url('${state.bgImage}') center/cover no-repeat;`;
+                bgStyle = `background: ${isDark ? 'linear-gradient(rgba(15,23,42,0.75), rgba(15,23,42,0.75)), ' : ''}url('${state.bgImage}') center/cover no-repeat;`;
             }
 
             // Text styles
             const textStyle = `
                 font-family: ${state.fontFamily};
-                color: ${state.fontColor};
+                color: ${isDark ? '#f1f5f9' : state.fontColor};
                 font-size: ${state.fontSize}px;
                 font-weight: ${state.bold ? '800' : '400'};
                 font-style: ${state.italic ? 'italic' : 'normal'};
@@ -1096,10 +1372,10 @@
                 ` : ''}
 
                 <!-- Navbar -->
-                <div class="bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="${isDark ? 'bg-slate-900/95 border-slate-800' : 'bg-white/90 border-slate-200'} backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         ${state.logo ? `<img src="${state.logo}" class="w-9 h-9 rounded-lg object-contain border border-slate-100">` : `<div class="w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold text-sm" style="background-color: ${state.primaryColor};">${state.title.charAt(0) || 'م'}</div>`}
-                        <span class="font-extrabold text-base text-slate-900">${state.title}</span>
+                        <span class="font-extrabold text-base ${isDark ? 'text-white' : 'text-slate-900'}">${state.title}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                         ${state.topButtons.map(b => `
@@ -1120,15 +1396,37 @@
                         </div>
                     `).join('')}
 
+                    <!-- Live Broadcast Audience Banner (Visible when broadcasting) -->
+                    ${isBroadcasting ? `
+                        <div class="rounded-2xl overflow-hidden bg-slate-900 text-white p-4 shadow-lg border border-rose-500/40 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center animate-pulse shrink-0">
+                                    <i data-lucide="radio" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded bg-rose-600 text-[10px] font-extrabold">${t.liveNow}</span>
+                                        <span class="text-xs text-slate-300 font-mono">${formatBroadcastTime(broadcastSeconds)}</span>
+                                    </div>
+                                    <h4 class="font-bold text-sm mt-0.5">${t.liveBannerTitle}</h4>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-bold">
+                                <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span>${broadcastViewers} ${t.viewersWord}</span>
+                            </div>
+                        </div>
+                    ` : ''}
+
                     <!-- Ads -->
                     ${activeAds.length > 0 ? `
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             ${activeAds.map(a => `
-                                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                                <div class="p-3.5 rounded-xl ${isDark ? 'bg-amber-950/40 border-amber-700/60' : 'bg-amber-50 border-amber-200'} border flex items-start gap-3">
                                     <div class="p-2 rounded-lg bg-amber-400 text-white shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></div>
                                     <div>
-                                        <h4 class="font-bold text-slate-900 text-xs">${a.title}</h4>
-                                        <p class="text-[11px] text-slate-600 mt-0.5">${a.text}</p>
+                                        <h4 class="font-bold ${isDark ? 'text-amber-200' : 'text-slate-900'} text-xs">${a.title}</h4>
+                                        <p class="text-[11px] ${isDark ? 'text-amber-100/80' : 'text-slate-600'} mt-0.5">${a.text}</p>
                                     </div>
                                 </div>
                             `).join('')}
@@ -1137,8 +1435,8 @@
 
                     <!-- Dynamic Sections -->
                     ${state.sections.map(s => `
-                        <div class="bg-white/95 rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
-                            <h3 class="font-extrabold text-base" style="color: ${state.primaryColor};">${s.title}</h3>
+                        <div class="${isDark ? 'bg-slate-800/90 border-slate-700' : 'bg-white/95 border-slate-200/80'} rounded-2xl p-5 shadow-sm border space-y-3">
+                            <h3 class="font-extrabold text-base" style="color: ${isDark ? '#818cf8' : state.primaryColor};">${s.title}</h3>
                             <p class="text-sm opacity-90 leading-relaxed">${s.desc}</p>
                             <div class="flex flex-wrap gap-2 pt-1 ${state.textAlign === 'center' ? 'justify-center' : state.textAlign === 'left' ? 'justify-end' : 'justify-start'}">
                                 ${s.buttons.map(b => `
@@ -1156,7 +1454,7 @@
                             <a href="javascript:void(0)" class="px-3 py-1 rounded-lg text-white text-xs font-bold" style="background-color: ${b.color};">${b.label}</a>
                         `).join('')}
                     </div>
-                    <p class="text-[11px] text-slate-400">جميع الحقوق محفوظة © ${new Date().getFullYear()} - ${state.title}</p>
+                    <p class="text-[11px] text-slate-400">${t.rightsReserved} © ${new Date().getFullYear()} - ${state.title}</p>
                 </footer>
 
                 <!-- Floating Badge -->
@@ -1339,9 +1637,183 @@
             showToast('تم إضافة الفيديو للمكتبة');
         });
 
+        // ==========================================
+        // BROADCAST, SCREEN SHARE & PICTURE-IN-PICTURE
+        // ==========================================
+        let screenStream = null;
+        let isBroadcasting = false;
+        let broadcastSeconds = 0;
+        let broadcastTimerInterval = null;
+        let broadcastViewers = 12;
+
+        function formatBroadcastTime(totalSecs) {
+            const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0');
+            const secs = String(totalSecs % 60).padStart(2, '0');
+            return `${mins}:${secs}`;
+        }
+
+        function updateBroadcastUI() {
+            const badge = document.getElementById('broadcastStatusBadge');
+            const sidebarDot = document.getElementById('sidebarLiveDot');
+            const livePill = document.getElementById('monitorLivePill');
+            const viewersPill = document.getElementById('monitorViewersPill');
+            const btnShare = document.getElementById('btnScreenShare');
+            const btnShareText = document.getElementById('btnScreenShareText');
+            const btnLive = document.getElementById('btnBroadcastLive');
+            const btnLiveText = document.getElementById('btnBroadcastLiveText');
+
+            if (isBroadcasting) {
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span> ${i18n[appLang].liveNow}`;
+                sidebarDot.classList.remove('hidden');
+                livePill.classList.remove('hidden');
+                livePill.classList.add('flex');
+                viewersPill.classList.remove('hidden');
+                viewersPill.classList.add('flex');
+                btnLive.className = 'flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold shadow-md transition active:scale-[0.98]';
+                btnLiveText.textContent = i18n[appLang].liveStop;
+            } else if (screenStream) {
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span> ${appLang === 'ar' ? 'جاري مشاركة الشاشة' : 'Sharing Screen'}`;
+                sidebarDot.classList.add('hidden');
+                livePill.classList.add('hidden');
+                livePill.classList.remove('flex');
+                viewersPill.classList.add('hidden');
+                viewersPill.classList.remove('flex');
+                btnLive.className = 'flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-200 transition active:scale-[0.98]';
+                btnLiveText.textContent = i18n[appLang].liveStart;
+            } else {
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-500"></span> ${appLang === 'ar' ? 'غير متصل' : 'Offline'}`;
+                sidebarDot.classList.add('hidden');
+                livePill.classList.add('hidden');
+                livePill.classList.remove('flex');
+                viewersPill.classList.add('hidden');
+                viewersPill.classList.remove('flex');
+                btnLive.className = 'flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-md shadow-rose-200 transition active:scale-[0.98]';
+                btnLiveText.textContent = i18n[appLang].liveStart;
+            }
+
+            if (screenStream) {
+                btnShare.className = 'flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-md transition active:scale-[0.98]';
+                btnShareText.textContent = i18n[appLang].shareStop;
+            } else {
+                btnShare.className = 'flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-200 transition active:scale-[0.98]';
+                btnShareText.textContent = i18n[appLang].shareStart;
+            }
+            lucide.createIcons();
+        }
+
+        async function toggleScreenShare() {
+            const videoEl = document.getElementById('broadcastMonitorVideo');
+            const placeholder = document.getElementById('broadcastIdlePlaceholder');
+
+            if (screenStream) {
+                stopScreenShare();
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                showToast('متصفحك الحالي لا يدعم مشاركة الشاشة', 'error');
+                return;
+            }
+
+            try {
+                screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+                videoEl.srcObject = screenStream;
+                videoEl.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+
+                screenStream.getVideoTracks()[0].addEventListener('ended', () => {
+                    stopScreenShare();
+                });
+
+                updateBroadcastUI();
+                showToast('تم بدء مشاركة الشاشة بنجاح');
+            } catch (err) {
+                showToast('تم إلغاء مشاركة الشاشة أو لم يتم منح الصلاحية', 'error');
+            }
+        }
+
+        function stopScreenShare() {
+            const videoEl = document.getElementById('broadcastMonitorVideo');
+            const placeholder = document.getElementById('broadcastIdlePlaceholder');
+
+            if (screenStream) {
+                screenStream.getTracks().forEach(track => track.stop());
+                screenStream = null;
+            }
+            videoEl.srcObject = null;
+            videoEl.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+
+            if (document.pictureInPictureElement) {
+                document.exitPictureInPicture().catch(() => {});
+            }
+
+            updateBroadcastUI();
+            showToast('تم إيقاف مشاركة الشاشة');
+        }
+
+        function toggleBroadcastLive() {
+            if (isBroadcasting) {
+                isBroadcasting = false;
+                clearInterval(broadcastTimerInterval);
+                broadcastTimerInterval = null;
+                broadcastSeconds = 0;
+                document.getElementById('broadcastTimer').textContent = '00:00';
+                updateBroadcastUI();
+                renderLivePreview();
+                showToast('تم إيقاف البث المباشر');
+            } else {
+                isBroadcasting = true;
+                broadcastSeconds = 0;
+                broadcastViewers = Math.floor(Math.random() * 15) + 5;
+                document.getElementById('broadcastViewerCount').textContent = broadcastViewers;
+                document.getElementById('broadcastTimer').textContent = '00:00';
+                broadcastTimerInterval = setInterval(() => {
+                    broadcastSeconds++;
+                    if (broadcastSeconds % 5 === 0) {
+                        broadcastViewers = Math.max(1, broadcastViewers + (Math.random() > 0.4 ? 1 : -1));
+                        document.getElementById('broadcastViewerCount').textContent = broadcastViewers;
+                    }
+                    document.getElementById('broadcastTimer').textContent = formatBroadcastTime(broadcastSeconds);
+                    renderLivePreview();
+                }, 1000);
+                updateBroadcastUI();
+                renderLivePreview();
+                showToast('بدأ البث المباشر للجمهور الآن!');
+            }
+        }
+
+        async function togglePictureInPicture() {
+            const videoEl = document.getElementById('broadcastMonitorVideo');
+            if (!document.pictureInPictureEnabled) {
+                showToast('متصفحك لا يدعم ميزة صورة داخل صورة', 'error');
+                return;
+            }
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                    showToast('تم إغلاق نافذة صورة داخل صورة');
+                } else {
+                    if (!screenStream || videoEl.classList.contains('hidden')) {
+                        showToast('يرجى بدء مشاركة الشاشة أولاً لتصغيرها', 'error');
+                        return;
+                    }
+                    await videoEl.requestPictureInPicture();
+                    showToast('تم تفعيل وضع صورة داخل صورة');
+                }
+            } catch (err) {
+                showToast('تعذر تفعيل وضع صورة داخل صورة حالياً', 'error');
+            }
+        }
+
         // Boot
         window.addEventListener('DOMContentLoaded', () => {
             syncInputsFromState();
+            applyThemeUI();
+            applyLanguageUI();
             lucide.createIcons();
         });
     </script>
