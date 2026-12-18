@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المواقع والتطبيقات | إدارة شاملة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 10 Google Fonts Supporting Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&family=Almarai:wght@400;700;800&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Changa:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Readex+Pro:wght@400;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Smooth touch scrolling */
+        .touch-scroll {
+            -webkit-overflow-scrolling: touch;
+        }
+        /* Prevent horizontal overflow on small screens */
+        @media (max-width: 640px) {
+            input[type="text"],
+            input[type="color"],
+            select,
+            textarea {
+                font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+            }
+        }
+        /* Custom scrollbar for clean SaaS look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .preview-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tab-btn.active {
+            background-color: #eef2ff;
+            color: #4f46e5;
+            border-right: 4px solid #4f46e5;
+            font-weight: 700;
+        }
+        /* Toast Animation */
+        @keyframes slideInUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInUp 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Global Header -->
+    <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 flex items-center justify-between shadow-sm z-30 shrink-0">
+        <div class="flex items-center gap-3">
+            <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-200">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="text-base lg:text-lg font-extrabold text-slate-900 leading-tight">منصة التحكم الشاملة</h1>
+                <p class="text-xs text-slate-500 hidden sm:block">إدارة المواقع والتطبيقات مع معاينة حية فورية</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 lg:gap-3">
+            <!-- View Toggle removed from header on mobile and moved to a dedicated sticky bar below header for better touch ergonomics -->
+
+            <button onclick="resetAllSettings()" class="flex items-center gap-1.5 px-3 py-2.5 text-xs lg:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition active:scale-95">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">إعادة تعيين</span>
+            </button>
+            <button onclick="saveToLocalStorage()" class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 text-xs lg:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-200 transition active:scale-95">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">حفظ التغييرات</span>
+                <span class="sm:hidden">حفظ</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile/Tablet Dedicated View Switcher Bar -->
+    <div class="xl:hidden bg-white border-b border-slate-200 px-3 py-2 shrink-0 z-20 shadow-sm">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+            <button onclick="switchMobileView('editor')" id="viewEditorBtn" class="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold bg-white text-indigo-600 shadow-sm transition active:scale-[0.98]">
+                <i data-lucide="sliders" class="w-4 h-4"></i>
+                <span>لوحة الإعدادات</span>
+            </button>
+            <button onclick="switchMobileView('preview')" id="viewPreviewBtn" class="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-slate-600 transition active:scale-[0.98]">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                <span>المعاينة الحية</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Workspace Layout -->
+    <div class="flex-1 flex overflow-hidden relative w-full">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 right-0 z-40 w-64 bg-white border-l border-slate-200 transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 flex flex-col shrink-0 shadow-xl lg:shadow-none">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between lg:hidden">
+                <span class="font-bold text-slate-800">أقسام اللوحة</span>
+                <button onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <nav class="flex-1 overflow-y-auto py-3 space-y-1 touch-scroll">
+                <button onclick="switchTab('general')" class="tab-btn active w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="general">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>الإعدادات العامة والهوية</span>
+                </button>
+                <button onclick="switchTab('typography')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="typography">
+                    <i data-lucide="type" class="w-4 h-4"></i>
+                    <span>الخطوط والتنسيق (10 خطوط)</span>
+                </button>
+                <button onclick="switchTab('ads-banners')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="ads-banners">
+                    <i data-lucide="megaphone" class="w-4 h-4"></i>
+                    <span>الإعلانات والبنرات والهيدر</span>
+                </button>
+                <button onclick="switchTab('nav-buttons')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="nav-buttons">
+                    <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+                    <span>الأزرار العلوية والسفلية</span>
+                </button>
+                <button onclick="switchTab('sections')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="sections">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span>الأقسام والأزرار الديناميكية</span>
+                </button>
+                <button onclick="switchTab('floating')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="floating">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>العناصر العائمة والترحيب</span>
+                </button>
+                <button onclick="switchTab('media')" class="tab-btn w-full flex items-center gap-3 px-5 py-3.5 text-sm text-slate-600 hover:bg-slate-50 transition" data-tab="media">
+                    <i data-lucide="image" class="w-4 h-4"></i>
+                    <span>مكتبة الوسائط (صور/فيديو)</span>
+                </button>
+            </nav>
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <div class="flex items-center gap-2 text-xs text-slate-500">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>الحفظ المحلي مفعل تلقائياً</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sidebar Backdrop for mobile -->
+        <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+        <!-- Editor & Live Preview Split Pane -->
+        <main class="flex-1 flex overflow-hidden w-full">
+
+            <!-- Controls / Editor Panel -->
+            <section id="editorPanel" class="w-full xl:w-[46%] h-full overflow-y-auto touch-scroll p-3 sm:p-5 lg:p-6 bg-slate-50/70 space-y-5 pb-20 xl:pb-6">
+
+                <!-- TAB 1: General Settings & Branding -->
+                <div id="tab-general" class="tab-content space-y-5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">الإعدادات العامة والهوية</h2>
+                            <p class="text-sm text-slate-500">تحكم في عنوان الموقع، الشعار، الألوان، والخلفية الأساسية.</p>
+                        </div>
+                    </div>
+
+                    <!-- Site Title -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4 h-4 text-indigo-600"></i>
+                            عنوان الموقع / التطبيق
+                        </h3>
+                        <input type="text" id="siteTitleInput" placeholder="أدخل عنوان الموقع هنا..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm">
+                    </div>
+
+                    <!-- Logo Upload -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                            شعار الموقع (Logo)
+                        </h3>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div id="logoPreviewBox" class="w-20 h-20 rounded-2xl border-2 border-dashed border-slate-300 flex items-center justify-center bg-slate-50 overflow-hidden">
+                                <span class="text-xs text-slate-400">لا يوجد</span>
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-sm font-bold transition">
+                                    <i data-lucide="upload" class="w-4 h-4"></i>
+                                    رفع صورة الشعار
+                                    <input type="file" id="logoUploadInput" accept="image/*" class="hidden">
+                                </label>
+                                <button onclick="deleteLogo()" class="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    حذف الشعار
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Design Colors -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i>
+                            ألوان التصميم (الهوية البصرية)
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                                <label for="primaryColorInput" class="text-sm font-semibold text-slate-700">اللون الأساسي</label>
+                                <input type="color" id="primaryColorInput" class="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent">
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                                <label for="secondaryColorInput" class="text-sm font-semibold text-slate-700">اللون الثانوي</label>
+                                <input type="color" id="secondaryColorInput" class="w-10 h-10 rounded-lg cursor-pointer border-0 bg-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Site Background -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="wallpaper" class="w-4 h-4 text-indigo-600"></i>
+                            خلفية الموقع
+                        </h3>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="setBgType('color')" id="bgBtnColor" class="px-4 py-2 rounded-xl text-xs font-bold border transition">لون ثابت</button>
+                            <button onclick="setBgType('gradient')" id="bgBtnGradient" class="px-4 py-2 rounded-xl text-xs font-bold border transition">تدرج لوني</button>
+                            <button onclick="setBgType('image')" id="bgBtnImage" class="px-4 py-2 rounded-xl text-xs font-bold border transition">صورة خلفية</button>
+                        </div>
+
+                        <div id="bgColorControls" class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="text-sm font-semibold">اختر لون الخلفية</span>
+                            <input type="color" id="bgColorInput" class="w-10 h-10 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div id="bgGradientControls" class="hidden grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold">بداية التدرج</span>
+                                <input type="color" id="bgGradStartInput" class="w-8 h-8 rounded cursor-pointer">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold">نهاية التدرج</span>
+                                <input type="color" id="bgGradEndInput" class="w-8 h-8 rounded cursor-pointer">
+                            </div>
+                        </div>
+
+                        <div id="bgImageControls" class="hidden space-y-3">
+                            <div class="flex items-center gap-3">
+                                <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-xl text-sm font-bold transition">
+                                    <i data-lucide="image-plus" class="w-4 h-4"></i>
+                                    رفع صورة للخلفية
+                                    <input type="file" id="bgImageUploadInput" accept="image/*" class="hidden">
+                                </label>
+                                <button onclick="deleteBgImage()" class="px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition">حذف الصورة</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: Typography & Formatting -->
+                <div id="tab-typography" class="tab-content hidden space-y-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">الخطوط والتنسيق</h2>
+                        <p class="text-sm text-slate-500">اختر من بين 10 خطوط عربية احترافية وتحكم في اللون والحجم والمحاذاة.</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+                        <!-- 10 Fonts Selector -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-800 mb-2">نوع الخط (10 خطوط عربية)</label>
+                            <select id="fontFamilySelect" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold bg-white">
+                                <option value="'Cairo', sans-serif">1. خط Cairo (كايرو - عصري)</option>
+                                <option value="'Tajawal', sans-serif">2. خط Tajawal (تجوال - أنيق)</option>
+                                <option value="'Almarai', sans-serif">3. خط Almarai (المراعي - واضح)</option>
+                                <option value="'IBM Plex Sans Arabic', sans-serif">4. خط IBM Plex Sans Arabic (تقني)</option>
+                                <option value="'Noto Kufi Arabic', sans-serif">5. خط Noto Kufi Arabic (كوفي)</option>
+                                <option value="'Amiri', serif">6. خط Amiri (أميري - كلاسيكي)</option>
+                                <option value="'Changa', sans-serif">7. خط Changa (شانجا - عريض)</option>
+                                <option value="'Readex Pro', sans-serif">8. خط Readex Pro (ريدكس برو)</option>
+                                <option value="'Alexandria', sans-serif">9. خط Alexandria (الإسكندرية)</option>
+                                <option value="'El Messiri', sans-serif">10. خط El Messiri (المسيري)</option>
+                            </select>
+                        </div>
+
+                        <!-- Font Color & Size -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                                <label class="text-sm font-semibold text-slate-700">لون الخط</label>
+                                <input type="color" id="fontColorInput" class="w-10 h-10 rounded-lg cursor-pointer">
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1">
+                                <div class="flex justify-between text-xs font-semibold">
+                                    <span>حجم الخط الأساسي</span>
+                                    <span id="fontSizeVal">16px</span>
+                                </div>
+                                <input type="range" id="fontSizeInput" min="12" max="26" value="16" class="w-full accent-indigo-600">
+                            </div>
+                        </div>
+
+                        <!-- Formatting Buttons -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-800 mb-2">تنسيق النص</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="toggleFormat('bold')" id="fmtBold" class="px-4 py-2 rounded-xl border border-slate-300 font-bold text-sm hover:bg-slate-50 transition">B عريض</button>
+                                <button onclick="toggleFormat('italic')" id="fmtItalic" class="px-4 py-2 rounded-xl border border-slate-300 italic text-sm hover:bg-slate-50 transition">I مائل</button>
+                                <button onclick="toggleFormat('underline')" id="fmtUnderline" class="px-4 py-2 rounded-xl border border-slate-300 underline text-sm hover:bg-slate-50 transition">U مسطر</button>
+                            </div>
+                        </div>
+
+                        <!-- Text Alignment -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-800 mb-2">محاذاة النص</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="setTextAlign('right')" id="alignRight" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-sm font-semibold transition">
+                                    <i data-lucide="align-right" class="w-4 h-4"></i> يمين
+                                </button>
+                                <button onclick="setTextAlign('center')" id="alignCenter" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-sm font-semibold transition">
+                                    <i data-lucide="align-center" class="w-4 h-4"></i> وسط
+                                </button>
+                                <button onclick="setTextAlign('left')" id="alignLeft" class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-sm font-semibold transition">
+                                    <i data-lucide="align-left" class="w-4 h-4"></i> يسار
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: Ads, Banners & Header -->
+                <div id="tab-ads-banners" class="tab-content hidden space-y-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">الإعلانات والبنرات والهيدر</h2>
+                        <p class="text-sm text-slate-500">إضافة وتعديل وحذف الهيدر، البنرات الترويجية، والإعلانات.</p>
+                    </div>
+
+                    <!-- Header Settings -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="panel-top" class="w-4 h-4 text-indigo-600"></i>
+                                إعدادات الهيدر (Header)
+                            </h3>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="headerEnabledToggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-0.5 after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-full"></div>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3">
+                            <input type="text" id="headerTextInput" placeholder="نص ترحيبي أو شعار فرعي في الهيدر..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            <div class="flex items-center justify-between text-sm bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <span class="font-semibold text-slate-700">تثبيت الهيدر عند التمرير (Sticky)</span>
+                                <input type="checkbox" id="headerStickyToggle" class="w-4 h-4 accent-indigo-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Banners Manager -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="presentation" class="w-4 h-4 text-indigo-600"></i>
+                                البنرات الترويجية
+                            </h3>
+                            <button onclick="addBanner()" class="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة بنر
+                            </button>
+                        </div>
+                        <div id="bannersList" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Ads Manager -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="megaphone" class="w-4 h-4 text-indigo-600"></i>
+                                الإعلانات
+                            </h3>
+                            <button onclick="addAd()" class="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة إعلان
+                            </button>
+                        </div>
+                        <div id="adsList" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: Top & Bottom Buttons -->
+                <div id="tab-nav-buttons" class="tab-content hidden space-y-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">الأزرار العلوية والسفلية</h2>
+                        <p class="text-sm text-slate-500">إضافة وتعديل وحذف أزرار التنقل في الجزء العلوي والسفلي للموقع.</p>
+                    </div>
+
+                    <!-- Top Buttons -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="arrow-up-circle" class="w-4 h-4 text-indigo-600"></i>
+                                أزرار الجزء العلوي
+                            </h3>
+                            <button onclick="addNavButton('top')" class="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة زر علوي
+                            </button>
+                        </div>
+                        <div id="topButtonsList" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- Bottom Buttons -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="arrow-down-circle" class="w-4 h-4 text-indigo-600"></i>
+                                أزرار الجزء السفلي (الفوتر)
+                            </h3>
+                            <button onclick="addNavButton('bottom')" class="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> إضافة زر سفلي
+                            </button>
+                        </div>
+                        <div id="bottomButtonsList" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: Dynamic Sections & Buttons -->
+                <div id="tab-sections" class="tab-content hidden space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">الأقسام والأزرار الديناميكية</h2>
+                            <p class="text-sm text-slate-500">أضف عدداً غير محدود من الأقسام وبداخل كل قسم أضف الأزرار الخاصة به.</p>
+                        </div>
+                        <button onclick="addSection()" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 shadow-md shadow-indigo-200 transition">
+                            <i data-lucide="plus-square" class="w-4 h-4"></i>
+                            إضافة قسم جديد
+                        </button>
+                    </div>
+                    <div id="sectionsList" class="space-y-4"></div>
+                </div>
+
+                <!-- TAB 6: Floating Elements & Welcome Message -->
+                <div id="tab-floating" class="tab-content hidden space-y-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">العناصر العائمة ورسالة الترحيب</h2>
+                        <p class="text-sm text-slate-500">تحكم في العلامة العائمة، زر الواتساب العائم، والرسالة المنبثقة للزائر.</p>
+                    </div>
+
+                    <!-- Floating Badge -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="award" class="w-4 h-4 text-indigo-600"></i>
+                                وضع علامة عائمة
+                            </h3>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="floatingBadgeToggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-0.5 after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-full"></div>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="floatingBadgeText" placeholder="نص العلامة العائمة..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="floatingBadgePos" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                                <option value="right">أسفل اليمين</option>
+                                <option value="left">أسفل اليسار</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Floating WhatsApp -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
+                                علامة الواتساب العائمة
+                            </h3>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="whatsappToggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-full"></div>
+                            </label>
+                        </div>
+                        <div class="space-y-3">
+                            <input type="text" id="whatsappPhone" placeholder="رقم الواتساب مع رمز الدولة (مثال: 966500000000)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr">
+                            <input type="text" id="whatsappMsg" placeholder="الرسالة التلقائية عند فتح المحادثة..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Visitor Welcome Message -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i>
+                                رسالة للزائر أول ما يدخل
+                            </h3>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="welcomeToggle" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-0.5 after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-full"></div>
+                            </label>
+                        </div>
+                        <textarea id="welcomeText" rows="3" placeholder="اكتب الرسالة التي ستظهر للزائر فور دخوله الموقع..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                        <button onclick="showWelcomePreviewModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 rounded-xl text-sm font-bold transition">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            معاينة الرسالة المنبثقة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 7: Media Library (Images & Videos) -->
+                <div id="tab-media" class="tab-content hidden space-y-5">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">مكتبة الوسائط (رفع صور وفيديو)</h2>
+                        <p class="text-sm text-slate-500">ارفع صورك ومقاطع الفيديو مباشرة مع معاينة فورية وإمكانية الحذف.</p>
+                    </div>
+
+                    <!-- Images Upload -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="images" class="w-4 h-4 text-indigo-600"></i>
+                                الصور المرفوعة
+                            </h3>
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> رفع صورة
+                                <input type="file" id="mediaImageUpload" accept="image/*" multiple class="hidden">
+                            </label>
+                        </div>
+                        <div id="mediaImagesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- Videos Upload -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="video" class="w-4 h-4 text-indigo-600"></i>
+                                مقاطع الفيديو المرفوعة
+                            </h3>
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> رفع فيديو
+                                <input type="file" id="mediaVideoUpload" accept="video/*" class="hidden">
+                            </label>
+                        </div>
+                        <div id="mediaVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Live Preview Panel -->
+            <section id="previewPanel" class="hidden xl:flex flex-1 flex-col bg-slate-200/80 border-r border-slate-200 p-2 sm:p-4 overflow-hidden w-full">
+                <!-- Preview Toolbar -->
+                <div class="flex items-center justify-between mb-2.5 sm:mb-3 px-1 sm:px-2 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-700">معاينة حية للموقع</span>
+                    </div>
+                    <div class="flex items-center bg-white p-1 rounded-xl shadow-sm border border-slate-200">
+                        <button onclick="setPreviewDevice('desktop')" id="devDesktop" class="p-2 sm:p-1.5 rounded-lg bg-indigo-50 text-indigo-600 transition" title="سطح المكتب">
+                            <i data-lucide="monitor" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="setPreviewDevice('mobile')" id="devMobile" class="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:bg-slate-50 transition" title="الجوال">
+                            <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Browser Frame -->
+                <div class="flex-1 flex items-start justify-center overflow-y-auto touch-scroll pb-4 w-full">
+                    <div id="previewFrame" class="preview-transition w-full max-w-full bg-white rounded-xl sm:rounded-2xl shadow-2xl border border-slate-300 overflow-hidden relative min-h-[520px] sm:min-h-[580px] flex flex-col">
+                        <!-- Fake Browser Bar -->
+                        <div class="bg-slate-100 border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
+                            <div class="flex gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            </div>
+                            <div id="previewUrlBar" class="flex-1 bg-white rounded-md px-3 py-0.5 text-[11px] text-slate-400 text-center truncate border border-slate-200">
+                                https://my-website.com
+                            </div>
+                        </div>
+
+                        <!-- Rendered Site Content -->
+                        <div id="liveSiteRoot" class="flex-1 relative overflow-y-auto flex flex-col">
+                            <!-- Dynamically populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Welcome Message Preview Modal -->
+    <div id="welcomeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 transform transition-all">
+            <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                <i data-lucide="sparkles" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">أهلاً بك!</h3>
+            <p id="welcomeModalText" class="text-slate-600 text-sm leading-relaxed"></p>
+            <button onclick="closeWelcomePreviewModal()" class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition">حسناً، فهمت</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Default State
+        const defaultState = {
+            title: 'متجر وتطبيق الإبداع',
+            logo: '',
+            primaryColor: '#4f46e5',
+            secondaryColor: '#06b6d4',
+            bgType: 'color', // color | gradient | image
+            bgColor: '#f8fafc',
+            bgGradStart: '#eef2ff',
+            bgGradEnd: '#e0f2fe',
+            bgImage: '',
+            fontFamily: "'Cairo', sans-serif",
+            fontColor: '#1e293b',
+            fontSize: 16,
+            bold: false,
+            italic: false,
+            underline: false,
+            textAlign: 'right',
+            headerEnabled: true,
+            headerText: 'خصم خاص 20% لفترة محدودة على جميع الخدمات!',
+            headerSticky: true,
+            banners: [
+                { id: 1, headline: 'أفضل تجربة رقمية لموقعك وتطبيقك', cta: 'اكتشف المزيد', image: '' }
+            ],
+            ads: [
+                { id: 1, title: 'إعلان مميز', text: 'تواصل معنا اليوم واحصل على استشارة مجانية.', link: '#', active: true }
+            ],
+            topButtons: [
+                { id: 1, label: 'الرئيسية', link: '#', color: '#4f46e5' },
+                { id: 2, label: 'خدماتنا', link: '#services', color: '#0f172a' }
+            ],
+            bottomButtons: [
+                { id: 1, label: 'سياسة الخصوصية', link: '#', color: '#334155' },
+                { id: 2, label: 'تواصل معنا', link: '#', color: '#4f46e5' }
+            ],
+            sections: [
+                {
+                    id: 1,
+                    title: 'القسم الرئيسي للخدمات',
+                    desc: 'نقدم لك حلولاً متكاملة لتصميم وتطوير المواقع والتطبيقات بأعلى جودة.',
+                    buttons: [
+                        { id: 101, label: 'طلب خدمة', color: '#4f46e5' },
+                        { id: 102, label: 'مشاهدة الأعمال', color: '#06b6d4' }
+                    ]
+                }
+            ],
+            floatingBadgeEnabled: true,
+            floatingBadgeText: 'موثوق 100%',
+            floatingBadgePos: 'right',
+            whatsappEnabled: true,
+            whatsappPhone: '966500000000',
+            whatsappMsg: 'مرحباً، أود الاستفسار عن خدماتكم',
+            welcomeEnabled: true,
+            welcomeText: 'أهلاً وسهلاً بك في موقعنا! يسعدنا تواجدك ويمكنك تصفح أحدث العروض والأقسام.',
+            mediaImages: [],
+            mediaVideos: []
+        };
+
+        let state = JSON.parse(localStorage.getItem('siteBuilderState')) || JSON.parse(JSON.stringify(defaultState));
+
+        // Toast Helper
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-slate-900 text-white' : type === 'error' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white';
+            toast.className = `${bg} toast-enter px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 pointer-events-auto`;
+            toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4"></i><span>${msg}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Initialize UI Inputs from State
+        function syncInputsFromState() {
+            document.getElementById('siteTitleInput').value = state.title;
+            document.getElementById('primaryColorInput').value = state.primaryColor;
+            document.getElementById('secondaryColorInput').value = state.secondaryColor;
+            document.getElementById('bgColorInput').value = state.bgColor;
+            document.getElementById('bgGradStartInput').value = state.bgGradStart;
+            document.getElementById('bgGradEndInput').value = state.bgGradEnd;
+            document.getElementById('fontFamilySelect').value = state.fontFamily;
+            document.getElementById('fontColorInput').value = state.fontColor;
+            document.getElementById('fontSizeInput').value = state.fontSize;
+            document.getElementById('fontSizeVal').textContent = state.fontSize + 'px';
+            document.getElementById('headerEnabledToggle').checked = state.headerEnabled;
+            document.getElementById('headerTextInput').value = state.headerText;
+            document.getElementById('headerStickyToggle').checked = state.headerSticky;
+            document.getElementById('floatingBadgeToggle').checked = state.floatingBadgeEnabled;
+            document.getElementById('floatingBadgeText').value = state.floatingBadgeText;
+            document.getElementById('floatingBadgePos').value = state.floatingBadgePos;
+            document.getElementById('whatsappToggle').checked = state.whatsappEnabled;
+            document.getElementById('whatsappPhone').value = state.whatsappPhone;
+            document.getElementById('whatsappMsg').value = state.whatsappMsg;
+            document.getElementById('welcomeToggle').checked = state.welcomeEnabled;
+            document.getElementById('welcomeText').value = state.welcomeText;
+
+            updateLogoPreviewBox();
+            updateBgButtonsUI();
+            updateFormatButtonsUI();
+            renderBannersManager();
+            renderAdsManager();
+            renderNavButtonsManager('top');
+            renderNavButtonsManager('bottom');
+            renderSectionsManager();
+            renderMediaGrids();
+            renderLivePreview();
+        }
+
+        // Logo Preview Box
+        function updateLogoPreviewBox() {
+            const box = document.getElementById('logoPreviewBox');
+            if (state.logo) {
+                box.innerHTML = `<img src="${state.logo}" class="w-full h-full object-contain p-1">`;
+            } else {
+                box.innerHTML = `<span class="text-xs text-slate-400">لا يوجد</span>`;
+            }
+        }
+
+        function deleteLogo() {
+            state.logo = '';
+            updateLogoPreviewBox();
+            renderLivePreview();
+            showToast('تم حذف الشعار');
+        }
+
+        // Background Type Switcher
+        function setBgType(type) {
+            state.bgType = type;
+            updateBgButtonsUI();
+            renderLivePreview();
+        }
+
+        function updateBgButtonsUI() {
+            ['color', 'gradient', 'image'].forEach(t => {
+                const btn = document.getElementById('bgBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+                const ctrl = document.getElementById('bg' + t.charAt(0).toUpperCase() + t.slice(1) + 'Controls');
+                if (state.bgType === t) {
+                    btn.className = 'px-4 py-2 rounded-xl text-xs font-bold border bg-indigo-600 text-white border-indigo-600 transition';
+                    ctrl.classList.remove('hidden');
+                } else {
+                    btn.className = 'px-4 py-2 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-300 transition';
+                    ctrl.classList.add('hidden');
+                }
+            });
+        }
+
+        function deleteBgImage() {
+            state.bgImage = '';
+            renderLivePreview();
+            showToast('تم حذف صورة الخلفية');
+        }
+
+        // Formatting Controls
+        function toggleFormat(fmt) {
+            state[fmt] = !state[fmt];
+            updateFormatButtonsUI();
+            renderLivePreview();
+        }
+
+        function setTextAlign(align) {
+            state.textAlign = align;
+            updateFormatButtonsUI();
+            renderLivePreview();
+        }
+
+        function updateFormatButtonsUI() {
+            const toggleStyle = (el, active) => {
+                el.className = active
+                    ? 'px-4 py-2 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-sm font-bold transition'
+                    : 'px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm transition';
+            };
+            toggleStyle(document.getElementById('fmtBold'), state.bold);
+            toggleStyle(document.getElementById('fmtItalic'), state.italic);
+            toggleStyle(document.getElementById('fmtUnderline'), state.underline);
+
+            ['right', 'center', 'left'].forEach(a => {
+                const btn = document.getElementById('align' + a.charAt(0).toUpperCase() + a.slice(1));
+                btn.className = state.textAlign === a
+                    ? 'flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-indigo-600 bg-indigo-600 text-white text-sm font-semibold transition'
+                    : 'flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold transition';
+            });
+        }
+
+        // Banners Manager
+        function addBanner() {
+            state.banners.push({ id: Date.now(), headline: 'عنوان البنر الجديد', cta: 'اضغط هنا', image: '' });
+            renderBannersManager();
+            renderLivePreview();
+            showToast('تم إضافة بنر جديد');
+        }
+
+        function deleteBanner(id) {
+            state.banners = state.banners.filter(b => b.id !== id);
+            renderBannersManager();
+            renderLivePreview();
+            showToast('تم حذف البنر');
+        }
+
+        function renderBannersManager() {
+            const container = document.getElementById('bannersList');
+            if (state.banners.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لا توجد بنرات حالياً.</p>`;
+                return;
+            }
+            container.innerHTML = state.banners.map((b, i) => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500">بنر #${i + 1}</span>
+                        <button onclick="deleteBanner(${b.id})" class="text-rose-600 hover:bg-rose-100 p-1 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" value="${b.headline}" oninput="updateBannerField(${b.id}, 'headline', this.value)" placeholder="عنوان البنر" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                        <input type="text" value="${b.cta}" oninput="updateBannerField(${b.id}, 'cta', this.value)" placeholder="نص الزر" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-[11px] font-bold">
+                            <i data-lucide="image" class="w-3 h-3"></i> رفع صورة للبنر
+                            <input type="file" accept="image/*" class="hidden" onchange="uploadBannerImage(${b.id}, event)">
+                        </label>
+                        ${b.image ? `<span class="text-[11px] text-emerald-600 font-bold">تم رفع الصورة</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateBannerField(id, field, val) {
+            const b = state.banners.find(x => x.id === id);
+            if (b) { b[field] = val; renderLivePreview(); }
+        }
+
+        function uploadBannerImage(id, e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                updateBannerField(id, 'image', ev.target.result);
+                renderBannersManager();
+                showToast('تم تحديث صورة البنر');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Ads Manager
+        function addAd() {
+            state.ads.push({ id: Date.now(), title: 'عنوان الإعلان', text: 'تفاصيل الإعلان تظهر هنا...', link: '#', active: true });
+            renderAdsManager();
+            renderLivePreview();
+            showToast('تم إضافة إعلان جديد');
+        }
+
+        function deleteAd(id) {
+            state.ads = state.ads.filter(a => a.id !== id);
+            renderAdsManager();
+            renderLivePreview();
+            showToast('تم حذف الإعلان');
+        }
+
+        function renderAdsManager() {
+            const container = document.getElementById('adsList');
+            if (state.ads.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">لا توجد إعلانات حالياً.</p>`;
+                return;
+            }
+            container.innerHTML = state.ads.map(a => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                            <input type="checkbox" ${a.active ? 'checked' : ''} onchange="updateAdField(${a.id}, 'active', this.checked)" class="accent-emerald-600">
+                            مفعل
+                        </label>
+                        <button onclick="deleteAd(${a.id})" class="text-rose-600 hover:bg-rose-100 p-1 rounded-lg transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                    <input type="text" value="${a.title}" oninput="updateAdField(${a.id}, 'title', this.value)" placeholder="عنوان الإعلان" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                    <input type="text" value="${a.text}" oninput="updateAdField(${a.id}, 'text', this.value)" placeholder="نص الإعلان" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateAdField(id, field, val) {
+            const a = state.ads.find(x => x.id === id);
+            if (a) { a[field] = val; renderLivePreview(); }
+        }
+
+        // Top & Bottom Buttons Manager
+        function addNavButton(pos) {
+            const key = pos === 'top' ? 'topButtons' : 'bottomButtons';
+            state[key].push({ id: Date.now(), label: pos === 'top' ? 'زر علوي جديد' : 'زر سفلي جديد', link: '#', color: state.primaryColor });
+            renderNavButtonsManager(pos);
+            renderLivePreview();
+            showToast('تم إضافة الزر بنجاح');
+        }
+
+        function deleteNavButton(pos, id) {
+            const key = pos === 'top' ? 'topButtons' : 'bottomButtons';
+            state[key] = state[key].filter(b => b.id !== id);
+            renderNavButtonsManager(pos);
+            renderLivePreview();
+            showToast('تم حذف الزر');
+        }
+
+        function updateNavButton(pos, id, field, val) {
+            const key = pos === 'top' ? 'topButtons' : 'bottomButtons';
+            const b = state[key].find(x => x.id === id);
+            if (b) { b[field] = val; renderLivePreview(); }
+        }
+
+        function renderNavButtonsManager(pos) {
+            const key = pos === 'top' ? 'topButtons' : 'bottomButtons';
+            const container = document.getElementById(pos + 'ButtonsList');
+            container.innerHTML = state[key].map(b => `
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <input type="text" value="${b.label}" oninput="updateNavButton('${pos}', ${b.id}, 'label', this.value)" class="flex-1 min-w-[100px] px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                    <input type="color" value="${b.color}" oninput="updateNavButton('${pos}', ${b.id}, 'color', this.value)" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent shrink-0">
+                    <button onclick="deleteNavButton('${pos}', ${b.id})" class="text-rose-600 hover:bg-rose-100 p-1.5 rounded-lg transition shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Dynamic Sections & Buttons
+        function addSection() {
+            state.sections.push({
+                id: Date.now(),
+                title: 'قسم جديد',
+                desc: 'يمكنك تعديل وصف هذا القسم وإضافة أزرار مخصصة بداخله.',
+                buttons: [{ id: Date.now() + 1, label: 'زر داخل القسم', color: state.primaryColor }]
+            });
+            renderSectionsManager();
+            renderLivePreview();
+            showToast('تم إضافة قسم جديد');
+        }
+
+        function deleteSection(id) {
+            state.sections = state.sections.filter(s => s.id !== id);
+            renderSectionsManager();
+            renderLivePreview();
+            showToast('تم حذف القسم');
+        }
+
+        function updateSectionField(id, field, val) {
+            const s = state.sections.find(x => x.id === id);
+            if (s) { s[field] = val; renderLivePreview(); }
+        }
+
+        function addButtonToSection(secId) {
+            const s = state.sections.find(x => x.id === secId);
+            if (s) {
+                s.buttons.push({ id: Date.now(), label: 'زر جديد', color: state.secondaryColor });
+                renderSectionsManager();
+                renderLivePreview();
+                showToast('تم إضافة زر داخل القسم');
+            }
+        }
+
+        function deleteButtonFromSection(secId, btnId) {
+            const s = state.sections.find(x => x.id === secId);
+            if (s) {
+                s.buttons = s.buttons.filter(b => b.id !== btnId);
+                renderSectionsManager();
+                renderLivePreview();
+                showToast('تم حذف الزر من القسم');
+            }
+        }
+
+        function updateSectionButton(secId, btnId, field, val) {
+            const s = state.sections.find(x => x.id === secId);
+            if (s) {
+                const b = s.buttons.find(x => x.id === btnId);
+                if (b) { b[field] = val; renderLivePreview(); }
+            }
+        }
+
+        function renderSectionsManager() {
+            const container = document.getElementById('sectionsList');
+            container.innerHTML = state.sections.map((s, idx) => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span class="text-xs font-extrabold text-indigo-600">قسم رقم #${idx + 1}</span>
+                        <button onclick="deleteSection(${s.id})" class="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> حذف القسم
+                        </button>
+                    </div>
+                    <input type="text" value="${s.title}" oninput="updateSectionField(${s.id}, 'title', this.value)" placeholder="عنوان القسم" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                    <textarea rows="2" oninput="updateSectionField(${s.id}, 'desc', this.value)" placeholder="وصف القسم" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500">${s.desc}</textarea>
+                    <div class="space-y-2 pt-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-600">الأزرار داخل القسم</span>
+                            <button onclick="addButtonToSection(${s.id})" class="text-[11px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">+ إضافة زر</button>
+                        </div>
+                        <div class="space-y-2">
+                            ${s.buttons.map(b => `
+                                <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                                    <input type="text" value="${b.label}" oninput="updateSectionButton(${s.id}, ${b.id}, 'label', this.value)" class="flex-1 px-2.5 py-1 rounded-lg border border-slate-300 text-xs bg-white outline-none">
+                                    <input type="color" value="${b.color}" oninput="updateSectionButton(${s.id}, ${b.id}, 'color', this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    <button onclick="deleteButtonFromSection(${s.id}, ${b.id})" class="text-rose-600 p-1 hover:bg-rose-100 rounded-lg"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Media Grids
+        function renderMediaGrids() {
+            const imgGrid = document.getElementById('mediaImagesGrid');
+            if (state.mediaImages.length === 0) {
+                imgGrid.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-4">لم يتم رفع أي صور بعد.</p>`;
+            } else {
+                imgGrid.innerHTML = state.mediaImages.map((src, i) => `
+                    <div class="relative group rounded-xl overflow-hidden border border-slate-200 h-28 bg-slate-100">
+                        <img src="${src}" class="w-full h-full object-cover">
+                        <button onclick="deleteMediaImage(${i})" class="absolute top-1.5 left-1.5 bg-rose-600 text-white p-1 rounded-lg opacity-90 hover:opacity-100 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                `).join('');
+            }
+
+            const vidGrid = document.getElementById('mediaVideosGrid');
+            if (state.mediaVideos.length === 0) {
+                vidGrid.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-4">لم يتم رفع أي مقاطع فيديو بعد.</p>`;
+            } else {
+                vidGrid.innerHTML = state.mediaVideos.map((src, i) => `
+                    <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                        <video src="${src}" controls class="w-full h-36 object-cover"></video>
+                        <button onclick="deleteMediaVideo(${i})" class="absolute top-1.5 left-1.5 bg-rose-600 text-white p-1 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function deleteMediaImage(idx) {
+            state.mediaImages.splice(idx, 1);
+            renderMediaGrids();
+            showToast('تم حذف الصورة');
+        }
+
+        function deleteMediaVideo(idx) {
+            state.mediaVideos.splice(idx, 1);
+            renderMediaGrids();
+            showToast('تم حذف الفيديو');
+        }
+
+        // LIVE PREVIEW RENDERER
+        function renderLivePreview() {
+            const root = document.getElementById('liveSiteRoot');
+            document.getElementById('previewUrlBar').textContent = `https://${state.title.replace(/\s+/g, '-').toLowerCase() || 'my-site'}.com`;
+
+            // Background style
+            let bgStyle = `background-color: ${state.bgColor};`;
+            if (state.bgType === 'gradient') {
+                bgStyle = `background: linear-gradient(135deg, ${state.bgGradStart}, ${state.bgGradEnd});`;
+            } else if (state.bgType === 'image' && state.bgImage) {
+                bgStyle = `background: url('${state.bgImage}') center/cover no-repeat;`;
+            }
+
+            // Text styles
+            const textStyle = `
+                font-family: ${state.fontFamily};
+                color: ${state.fontColor};
+                font-size: ${state.fontSize}px;
+                font-weight: ${state.bold ? '800' : '400'};
+                font-style: ${state.italic ? 'italic' : 'normal'};
+                text-decoration: ${state.underline ? 'underline' : 'none'};
+                text-align: ${state.textAlign};
+            `;
+
+            const activeAds = state.ads.filter(a => a.active);
+
+            root.setAttribute('style', `${bgStyle} ${textStyle}`);
+            root.innerHTML = `
+                <!-- Header Announcement Bar -->
+                ${state.headerEnabled && state.headerText ? `
+                    <div class="${state.headerSticky ? 'sticky top-0 z-20' : ''} text-white text-xs py-2 px-4 text-center font-bold shadow-sm" style="background-color: ${state.primaryColor};">
+                        ${state.headerText}
+                    </div>
+                ` : ''}
+
+                <!-- Navbar -->
+                <div class="bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        ${state.logo ? `<img src="${state.logo}" class="w-9 h-9 rounded-lg object-contain border border-slate-100">` : `<div class="w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold text-sm" style="background-color: ${state.primaryColor};">${state.title.charAt(0) || 'م'}</div>`}
+                        <span class="font-extrabold text-base text-slate-900">${state.title}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        ${state.topButtons.map(b => `
+                            <a href="javascript:void(0)" class="px-3 py-1.5 rounded-lg text-white text-xs font-bold shadow-sm" style="background-color: ${b.color};">${b.label}</a>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Content Body -->
+                <div class="p-4 space-y-5 flex-1">
+                    <!-- Banners -->
+                    ${state.banners.map(b => `
+                        <div class="relative rounded-2xl overflow-hidden shadow-md p-6 text-white flex flex-col justify-center min-h-[140px]" style="background: ${b.image ? `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${b.image}') center/cover` : `linear-gradient(135deg, ${state.primaryColor}, ${state.secondaryColor})`};">
+                            <h3 class="text-lg font-extrabold mb-3">${b.headline}</h3>
+                            <div>
+                                <span class="inline-block px-4 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold shadow">${b.cta}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+
+                    <!-- Ads -->
+                    ${activeAds.length > 0 ? `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${activeAds.map(a => `
+                                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                                    <div class="p-2 rounded-lg bg-amber-400 text-white shrink-0"><i data-lucide="megaphone" class="w-4 h-4"></i></div>
+                                    <div>
+                                        <h4 class="font-bold text-slate-900 text-xs">${a.title}</h4>
+                                        <p class="text-[11px] text-slate-600 mt-0.5">${a.text}</p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    <!-- Dynamic Sections -->
+                    ${state.sections.map(s => `
+                        <div class="bg-white/95 rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-3">
+                            <h3 class="font-extrabold text-base" style="color: ${state.primaryColor};">${s.title}</h3>
+                            <p class="text-sm opacity-90 leading-relaxed">${s.desc}</p>
+                            <div class="flex flex-wrap gap-2 pt-1 ${state.textAlign === 'center' ? 'justify-center' : state.textAlign === 'left' ? 'justify-end' : 'justify-start'}">
+                                ${s.buttons.map(b => `
+                                    <button class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm hover:opacity-90 transition" style="background-color: ${b.color};">${b.label}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Footer -->
+                <footer class="bg-slate-900 text-white px-4 py-5 mt-4 flex flex-col items-center gap-3 text-center">
+                    <div class="flex flex-wrap justify-center gap-2">
+                        ${state.bottomButtons.map(b => `
+                            <a href="javascript:void(0)" class="px-3 py-1 rounded-lg text-white text-xs font-bold" style="background-color: ${b.color};">${b.label}</a>
+                        `).join('')}
+                    </div>
+                    <p class="text-[11px] text-slate-400">جميع الحقوق محفوظة © ${new Date().getFullYear()} - ${state.title}</p>
+                </footer>
+
+                <!-- Floating Badge -->
+                ${state.floatingBadgeEnabled ? `
+                    <div class="absolute bottom-3 sm:bottom-4 ${state.floatingBadgePos === 'right' ? 'right-3 sm:right-4' : 'left-3 sm:left-4'} px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-white text-[11px] sm:text-xs font-bold shadow-lg flex items-center gap-1.5 z-20 max-w-[65%] truncate" style="background-color: ${state.primaryColor};">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate">${state.floatingBadgeText}</span>
+                    </div>
+                ` : ''}
+
+                <!-- Floating WhatsApp -->
+                ${state.whatsappEnabled ? `
+                    <a href="https://wa.me/${state.whatsappPhone}?text=${encodeURIComponent(state.whatsappMsg)}" target="_blank" class="absolute bottom-3 sm:bottom-4 ${state.floatingBadgePos === 'right' ? 'left-3 sm:left-4' : 'right-3 sm:right-4'} w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-500 text-white shadow-xl flex items-center justify-center hover:scale-105 transition z-20">
+                        <i data-lucide="message-circle" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </a>
+                ` : ''}
+            `;
+            lucide.createIcons();
+        }
+
+        // Tabs & Navigation
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+            if (window.innerWidth < 1024) toggleSidebar();
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            sb.classList.toggle('translate-x-full');
+            bd.classList.toggle('hidden');
+        }
+
+        document.getElementById('mobileMenuBtn').addEventListener('click', toggleSidebar);
+
+        function switchMobileView(view) {
+            const editor = document.getElementById('editorPanel');
+            const preview = document.getElementById('previewPanel');
+            const btnEd = document.getElementById('viewEditorBtn');
+            const btnPr = document.getElementById('viewPreviewBtn');
+            if (view === 'editor') {
+                editor.classList.remove('hidden');
+                preview.classList.add('hidden');
+                btnEd.className = 'flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold bg-white text-indigo-600 shadow-sm transition active:scale-[0.98]';
+                btnPr.className = 'flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-slate-600 transition active:scale-[0.98]';
+            } else {
+                editor.classList.add('hidden');
+                preview.classList.remove('hidden');
+                preview.classList.add('flex');
+                btnPr.className = 'flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold bg-white text-indigo-600 shadow-sm transition active:scale-[0.98]';
+                btnEd.className = 'flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-slate-600 transition active:scale-[0.98]';
+            }
+        }
+
+        function setPreviewDevice(dev) {
+            const frame = document.getElementById('previewFrame');
+            const dBtn = document.getElementById('devDesktop');
+            const mBtn = document.getElementById('devMobile');
+            if (dev === 'mobile') {
+                frame.style.maxWidth = 'min(100%, 375px)';
+                mBtn.className = 'p-2 sm:p-1.5 rounded-lg bg-indigo-50 text-indigo-600 transition';
+                dBtn.className = 'p-2 sm:p-1.5 rounded-lg text-slate-500 hover:bg-slate-50 transition';
+            } else {
+                frame.style.maxWidth = '100%';
+                dBtn.className = 'p-2 sm:p-1.5 rounded-lg bg-indigo-50 text-indigo-600 transition';
+                mBtn.className = 'p-2 sm:p-1.5 rounded-lg text-slate-500 hover:bg-slate-50 transition';
+            }
+        }
+
+        // Welcome Modal
+        function showWelcomePreviewModal() {
+            document.getElementById('welcomeModalText').textContent = state.welcomeText || 'مرحباً بك في موقعنا!';
+            const modal = document.getElementById('welcomeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWelcomePreviewModal() {
+            const modal = document.getElementById('welcomeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Save & Reset
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('siteBuilderState', JSON.stringify(state));
+                showToast('تم حفظ جميع التغييرات بنجاح!');
+            } catch (e) {
+                showToast('حجم الملفات المرفوعة كبير للتخزين المحلي', 'error');
+            }
+        }
+
+        function resetAllSettings() {
+            state = JSON.parse(JSON.stringify(defaultState));
+            localStorage.removeItem('siteBuilderState');
+            syncInputsFromState();
+            showToast('تمت إعادة التعيين للوضع الافتراضي');
+        }
+
+        // Event Listeners for Inputs
+        const bind = (id, field, prop = 'value') => {
+            document.getElementById(id).addEventListener('input', e => {
+                state[field] = prop === 'checked' ? e.target.checked : e.target.value;
+                if (field === 'fontSize') document.getElementById('fontSizeVal').textContent = e.target.value + 'px';
+                renderLivePreview();
+            });
+        };
+
+        bind('siteTitleInput', 'title');
+        bind('primaryColorInput', 'primaryColor');
+        bind('secondaryColorInput', 'secondaryColor');
+        bind('bgColorInput', 'bgColor');
+        bind('bgGradStartInput', 'bgGradStart');
+        bind('bgGradEndInput', 'bgGradEnd');
+        bind('fontFamilySelect', 'fontFamily');
+        bind('fontColorInput', 'fontColor');
+        bind('fontSizeInput', 'fontSize');
+        bind('headerEnabledToggle', 'headerEnabled', 'checked');
+        bind('headerTextInput', 'headerText');
+        bind('headerStickyToggle', 'headerSticky', 'checked');
+        bind('floatingBadgeToggle', 'floatingBadgeEnabled', 'checked');
+        bind('floatingBadgeText', 'floatingBadgeText');
+        bind('floatingBadgePos', 'floatingBadgePos');
+        bind('whatsappToggle', 'whatsappEnabled', 'checked');
+        bind('whatsappPhone', 'whatsappPhone');
+        bind('whatsappMsg', 'whatsappMsg');
+        bind('welcomeToggle', 'welcomeEnabled', 'checked');
+        bind('welcomeText', 'welcomeText');
+
+        // File Uploads
+        document.getElementById('logoUploadInput').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                state.logo = ev.target.result;
+                updateLogoPreviewBox();
+                renderLivePreview();
+                showToast('تم رفع الشعار بنجاح');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('bgImageUploadInput').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                state.bgImage = ev.target.result;
+                state.bgType = 'image';
+                updateBgButtonsUI();
+                renderLivePreview();
+                showToast('تم تعيين صورة الخلفية');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('mediaImageUpload').addEventListener('change', e => {
+            Array.from(e.target.files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    state.mediaImages.push(ev.target.result);
+                    renderMediaGrids();
+                };
+                reader.readAsDataURL(file);
+            });
+            showToast('تم رفع الصور إلى المكتبة');
+        });
+
+        document.getElementById('mediaVideoUpload').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            state.mediaVideos.push(url);
+            renderMediaGrids();
+            showToast('تم إضافة الفيديو للمكتبة');
+        });
+
+        // Boot
+        window.addEventListener('DOMContentLoaded', () => {
+            syncInputsFromState();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
